@@ -1,0 +1,14 @@
+@import url('./main-layout.css');
+@import url('./views/home-view.css');
+@import url('./views/member-registration-view.css');
+@import url('./views/chat-view.css');
+@import url('./views/news-view.css');
+@import url('./views/past-papers-view.css');
+@import url('./views/aspirants-view.css');
+@import url('./views/aspirants-view-view.css');
+@import url('./views/events-view.css');    html {
+      --lumo-line-height-m: 1.8;
+      --lumo-line-height-s: 1.5;
+      --lumo-line-height-xs: 1.3;
+
+    }
