@@ -1,80 +1,235 @@
 package com.compscienceclub.views.events;
 
-import com.vaadin.flow.component.HasComponents;
-import com.vaadin.flow.component.HasStyle;
+import com.compscienceclub.data.Event;
+import com.compscienceclub.data.User;
+import com.compscienceclub.services.EventService;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Main;
-import com.vaadin.flow.component.html.OrderedList;
-import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.Notification.Position;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.select.Select;
-import com.vaadin.flow.router.Menu;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.server.auth.AnonymousAllowed;
-import com.vaadin.flow.theme.lumo.LumoUtility.AlignItems;
-import com.vaadin.flow.theme.lumo.LumoUtility.Display;
-import com.vaadin.flow.theme.lumo.LumoUtility.FontSize;
-import com.vaadin.flow.theme.lumo.LumoUtility.Gap;
-import com.vaadin.flow.theme.lumo.LumoUtility.JustifyContent;
-import com.vaadin.flow.theme.lumo.LumoUtility.ListStyleType;
-import com.vaadin.flow.theme.lumo.LumoUtility.Margin;
-import com.vaadin.flow.theme.lumo.LumoUtility.MaxWidth;
-import com.vaadin.flow.theme.lumo.LumoUtility.Padding;
-import com.vaadin.flow.theme.lumo.LumoUtility.TextColor;
-import org.vaadin.lineawesome.LineAwesomeIconUrl;
+import com.compscienceclub.views.MainLayout;
+
+import jakarta.annotation.security.PermitAll;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @PageTitle("Events")
-@Route("image-gallery2")
-@Menu(order = 9, icon = LineAwesomeIconUrl.TH_LIST_SOLID)
-@AnonymousAllowed
-public class EventsView extends Main implements HasComponents, HasStyle {
+@Route(value = "events", layout = MainLayout.class)
+@PermitAll
+public class EventsView extends VerticalLayout {
 
-    private OrderedList imageContainer;
+    @Autowired
+    private EventService eventService;
+
+    private Div eventsGrid;
+    private ComboBox<String> categoryFilter;
+    private DatePicker dateFilter;
+    private Button createEventButton;
+    private Button refreshButton;
 
     public EventsView() {
-        constructUI();
+        setSizeFull();
+        getStyle().set("padding", "var(--lumo-space-m)");
 
-        imageContainer.add(new EventsViewCard("Snow mountains under stars",
-                "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=750&q=80"));
-        imageContainer.add(new EventsViewCard("Snow covered mountain",
-                "https://images.unsplash.com/photo-1512273222628-4daea6e55abb?ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=750&q=80"));
-        imageContainer.add(new EventsViewCard("River between mountains",
-                "https://images.unsplash.com/photo-1536048810607-3dc7f86981cb?ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=375&q=80"));
-        imageContainer.add(new EventsViewCard("Milky way on mountains",
-                "https://images.unsplash.com/photo-1515705576963-95cad62945b6?ixlib=rb-1.2.1&ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&auto=format&fit=crop&w=750&q=80"));
-        imageContainer.add(new EventsViewCard("Mountain with fog",
-                "https://images.unsplash.com/photo-1513147122760-ad1d5bf68cdb?ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80"));
-        imageContainer.add(new EventsViewCard("Mountain at night",
-                "https://images.unsplash.com/photo-1562832135-14a35d25edef?ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=815&q=80"));
+        // Header
+        H2 header = new H2("Club Events");
+        header.getStyle().set("margin-bottom", "var(--lumo-space-l)");
 
+        // Filter controls
+        HorizontalLayout filterLayout = createFilterLayout();
+
+        // Create event button (for authenticated users)
+        createEventButton = new Button("Create Event", e -> openCreateEventDialog());
+        createEventButton.getStyle().set("background-color", "var(--lumo-primary-color)");
+        createEventButton.getStyle().set("color", "white");
+        
+        // Refresh button
+        refreshButton = new Button("Refresh", e -> loadEvents());
+        refreshButton.getStyle().set("background-color", "var(--lumo-contrast)");
+        refreshButton.getStyle().set("color", "var(--lumo-primary-text-color)");
+
+        // Buttons layout
+        HorizontalLayout buttonsLayout = new HorizontalLayout(createEventButton, refreshButton);
+        buttonsLayout.getStyle().set("gap", "var(--lumo-space-s)");
+        buttonsLayout.getStyle().set("margin-bottom", "var(--lumo-space-l)");
+
+        // Events grid
+        eventsGrid = new Div();
+        eventsGrid.getStyle().set("display", "grid");
+        eventsGrid.getStyle().set("grid-template-columns", "repeat(auto-fill, minmax(350px, 1fr))");
+        eventsGrid.getStyle().set("gap", "var(--lumo-space-m)");
+
+        add(header, filterLayout, buttonsLayout, eventsGrid);
+
+        // Check authentication and load initial events
+        updateUIForAuthentication();
+        loadEvents();
     }
 
-    private void constructUI() {
-        addClassNames("events-view");
-        addClassNames(MaxWidth.SCREEN_LARGE, Margin.Horizontal.AUTO, Padding.Bottom.LARGE, Padding.Horizontal.LARGE);
+    private HorizontalLayout createFilterLayout() {
+        HorizontalLayout filterLayout = new HorizontalLayout();
+        filterLayout.getStyle().set("gap", "var(--lumo-space-s)");
+        filterLayout.getStyle().set("margin-bottom", "var(--lumo-space-l)");
+        filterLayout.getStyle().set("align-items", "end");
 
-        HorizontalLayout container = new HorizontalLayout();
-        container.addClassNames(AlignItems.CENTER, JustifyContent.BETWEEN);
+        // Category filter
+        categoryFilter = new ComboBox<>("Category");
+        categoryFilter.setItems("Workshop", "Seminar", "Competition", "Social", "Meeting", "Other");
+        categoryFilter.setPlaceholder("All Categories");
+        categoryFilter.addValueChangeListener(e -> loadEvents());
 
-        VerticalLayout headerContainer = new VerticalLayout();
-        H2 header = new H2("Beautiful photos");
-        header.addClassNames(Margin.Bottom.NONE, Margin.Top.XLARGE, FontSize.XXXLARGE);
-        Paragraph description = new Paragraph("Royalty free photos and pictures, courtesy of Unsplash");
-        description.addClassNames(Margin.Bottom.XLARGE, Margin.Top.NONE, TextColor.SECONDARY);
-        headerContainer.add(header, description);
+        // Date filter
+        dateFilter = new DatePicker("Date Range");
+        dateFilter.setPlaceholder("Filter by date");
+        dateFilter.addValueChangeListener(e -> loadEvents());
 
-        Select<String> sortBy = new Select<>();
-        sortBy.setLabel("Sort by");
-        sortBy.setItems("Popularity", "Newest first", "Oldest first");
-        sortBy.setValue("Popularity");
+        // Filter info
+        Span filterInfo = new Span("Use filters to find specific events");
+        filterInfo.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        filterInfo.getStyle().set("font-size", "var(--lumo-font-size-s)");
 
-        imageContainer = new OrderedList();
-        imageContainer.addClassNames(Gap.MEDIUM, Display.GRID, ListStyleType.NONE, Margin.NONE, Padding.NONE);
+        filterLayout.add(categoryFilter, dateFilter, filterInfo);
+        return filterLayout;
+    }
 
-        container.add(headerContainer, sortBy);
-        add(container, imageContainer);
+    private void updateUIForAuthentication() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAuthenticated = auth != null && !auth.getName().equals("anonymousUser");
+        
+        createEventButton.setVisible(isAuthenticated);
+        
+        // Add welcome message for authenticated users
+        if (isAuthenticated) {
+            Span welcomeMessage = new Span("Welcome back, " + auth.getName() + "!");
+            welcomeMessage.getStyle().set("color", "var(--lumo-success-color)");
+            welcomeMessage.getStyle().set("font-weight", "600");
+            add(welcomeMessage);
+        }
+    }
 
+    private void loadEvents() {
+        try {
+            List<Event> events = getFilteredEvents();
+            eventsGrid.removeAll();
+            
+            if (events.isEmpty()) {
+                Div noEventsDiv = new Div();
+                noEventsDiv.add("No events found matching your criteria.");
+                noEventsDiv.getStyle().set("text-align", "center");
+                noEventsDiv.getStyle().set("padding", "var(--lumo-space-xl)");
+                noEventsDiv.getStyle().set("color", "var(--lumo-secondary-text-color)");
+                eventsGrid.add(noEventsDiv);
+                return;
+            }
+
+            // Create event cards
+            for (Event event : events) {
+                EventsViewCard card = new EventsViewCard(
+                    event,
+                    createEventRegistrationHandler(),
+                    createEventViewHandler()
+                );
+                eventsGrid.add(card);
+            }
+
+        } catch (Exception e) {
+            showNotification("Error loading events: " + e.getMessage(), NotificationVariant.LUMO_ERROR);
+        }
+    }
+
+    private List<Event> getFilteredEvents() {
+        List<Event> allEvents = eventService.getUpcomingEvents();
+        
+        // Apply category filter
+        String selectedCategory = categoryFilter.getValue();
+        if (selectedCategory != null && !selectedCategory.trim().isEmpty()) {
+            allEvents = allEvents.stream()
+                .filter(event -> selectedCategory.equals(event.getCategory()))
+                .collect(Collectors.toList());
+        }
+        
+        // Apply date filter
+        LocalDate selectedDate = dateFilter.getValue();
+        if (selectedDate != null) {
+            allEvents = allEvents.stream()
+                .filter(event -> event.getEventDate().equals(selectedDate))
+                .collect(Collectors.toList());
+        }
+        
+        return allEvents;
+    }
+
+    private EventsViewCard.EventRegistrationHandler createEventRegistrationHandler() {
+        return new EventsViewCard.EventRegistrationHandler() {
+            @Override
+            public void onRegister(Event event) {
+                try {
+                    eventService.registerForEvent(event.getId());
+                    showNotification("Successfully registered for " + event.getTitle(), NotificationVariant.LUMO_SUCCESS);
+                } catch (Exception e) {
+                    throw new RuntimeException("Registration failed: " + e.getMessage());
+                }
+            }
+
+            @Override
+            public boolean isUserRegistered(Event event) {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth == null || auth.getName().equals("anonymousUser")) {
+                    return false;
+                }
+                return eventService.isUserRegisteredForEvent(event.getId(), auth.getName());
+            }
+
+            @Override
+            public boolean canUserRegister(Event event) {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                return auth != null && !auth.getName().equals("anonymousUser") && 
+                       event.getStatus() == Event.EventStatus.APPROVED && event.isRegistrationOpen();
+            }
+        };
+    }
+
+    private EventsViewCard.EventViewHandler createEventViewHandler() {
+        return new EventsViewCard.EventViewHandler() {
+            @Override
+            public void onViewDetails(Event event) {
+                // Navigate to event details view (we'll create this later)
+                UI.getCurrent().navigate("events/" + event.getId());
+            }
+
+            @Override
+            public void onRefresh() {
+                loadEvents(); // Refresh the events grid when registration changes
+            }
+        };
+    }
+
+    private void openCreateEventDialog() {
+        // This will be implemented later when we create the EventForm component
+        showNotification("Event creation dialog will be implemented next", NotificationVariant.LUMO_CONTRAST);
+    }
+
+    private void showNotification(String message, NotificationVariant variant) {
+        Notification notification = new Notification(message);
+        notification.addThemeVariants(variant);
+        notification.setDuration(3000);
+        notification.setPosition(Position.TOP_CENTER);
+        notification.open();
     }
 }

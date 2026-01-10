@@ -1,5 +1,6 @@
 package com.compscienceclub.data;
 
 public enum Role {
-    USER, ADMIN;
+    MEMBER,  // Add this
+    ADMIN
 }

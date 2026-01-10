@@ -1,131 +1,79 @@
 package com.compscienceclub.views;
 
-import com.compscienceclub.security.AuthenticatedUser;
+import com.compscienceclub.views.home.HomeView;
+import com.compscienceclub.views.news.NewsView;
+import com.compscienceclub.views.events.EventsView;
+import com.compscienceclub.views.pastpapers.PastPapersView;
+import com.compscienceclub.views.elections.ElectionsApplicantFormView;
+import com.compscienceclub.views.applicants.ApplicantsView;
+import com.compscienceclub.views.resources.ResourcesView;
+import com.compscienceclub.views.livechat.LiveChatView;
+import com.compscienceclub.views.admin.AdminDashboardView;
+import com.compscienceclub.views.memberregistration.MemberRegistrationView;
+import com.compscienceclub.views.auth.LoginView;
+
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
-import com.vaadin.flow.component.avatar.Avatar;
-import com.vaadin.flow.component.contextmenu.MenuItem;
-import com.vaadin.flow.component.html.Anchor;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Footer;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.Header;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.SvgIcon;
-import com.vaadin.flow.component.menubar.MenuBar;
-import com.vaadin.flow.component.orderedlayout.Scroller;
-import com.vaadin.flow.component.sidenav.SideNav;
-import com.vaadin.flow.component.sidenav.SideNavItem;
-import com.vaadin.flow.router.Layout;
-import com.vaadin.flow.server.auth.AccessAnnotationChecker;
-import com.vaadin.flow.server.auth.AnonymousAllowed;
-import com.vaadin.flow.server.menu.MenuConfiguration;
-import com.vaadin.flow.server.menu.MenuEntry;
-import com.vaadin.flow.theme.lumo.LumoUtility;
-import java.util.List;
-import java.util.Optional;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.RouterLink;
+import com.vaadin.flow.theme.Theme;
+import com.vaadin.flow.theme.lumo.Lumo;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
-/**
- * The main view is a top-level placeholder for other views.
- */
-@Layout
-@AnonymousAllowed
+
 public class MainLayout extends AppLayout {
 
-    private H1 viewTitle;
+    private final VerticalLayout nav = new VerticalLayout(); // keep nav as a field
 
-    private AuthenticatedUser authenticatedUser;
-    private AccessAnnotationChecker accessChecker;
-
-    public MainLayout(AuthenticatedUser authenticatedUser, AccessAnnotationChecker accessChecker) {
-        this.authenticatedUser = authenticatedUser;
-        this.accessChecker = accessChecker;
-
-        setPrimarySection(Section.DRAWER);
-        addDrawerContent();
-        addHeaderContent();
-    }
-
-    private void addHeaderContent() {
+    public MainLayout() {
+        // Header
+        H1 title = new H1("Compsci Club Portal");
         DrawerToggle toggle = new DrawerToggle();
-        toggle.setAriaLabel("Menu toggle");
+        HorizontalLayout header = new HorizontalLayout(toggle, title);
+        header.setWidthFull();
+        header.setAlignItems(Alignment.CENTER);
 
-        viewTitle = new H1();
-        viewTitle.addClassNames(LumoUtility.FontSize.LARGE, LumoUtility.Margin.NONE);
+        // Static routes
+        nav.add(new RouterLink("Home", HomeView.class));
+        nav.add(new RouterLink("News", NewsView.class));
+        nav.add(new RouterLink("Events", EventsView.class));
+        nav.add(new RouterLink("Past Papers", PastPapersView.class));
+        nav.add(new RouterLink("Elections", ElectionsApplicantFormView.class));
+        nav.add(new RouterLink("Apply for Position", ApplicantsView.class));
+        nav.add(new RouterLink("Resources", ResourcesView.class));
+        nav.add(new RouterLink("Live Chat", LiveChatView.class));
 
-        addToNavbar(true, toggle, viewTitle);
-    }
-
-    private void addDrawerContent() {
-        Span appName = new Span("Computer Science Club");
-        appName.addClassNames(LumoUtility.FontWeight.SEMIBOLD, LumoUtility.FontSize.LARGE);
-        Header header = new Header(appName);
-
-        Scroller scroller = new Scroller(createNavigation());
-
-        addToDrawer(header, scroller, createFooter());
-    }
-
-    private SideNav createNavigation() {
-        SideNav nav = new SideNav();
-
-        List<MenuEntry> menuEntries = MenuConfiguration.getMenuEntries();
-        menuEntries.forEach(entry -> {
-            if (entry.icon() != null) {
-                nav.addItem(new SideNavItem(entry.title(), entry.path(), new SvgIcon(entry.icon())));
-            } else {
-                nav.addItem(new SideNavItem(entry.title(), entry.path()));
-            }
-        });
-
-        return nav;
-    }
-
-    private Footer createFooter() {
-        Footer layout = new Footer();
-
-        Optional<OidcUser> maybeUser = authenticatedUser.get();
-        if (maybeUser.isPresent()) {
-            OidcUser user = maybeUser.get();
-
-            Avatar avatar = new Avatar(user.getName());
-            avatar.setImage(user.getUserInfo().getPicture());
-            avatar.setThemeName("xsmall");
-            avatar.getElement().setAttribute("tabindex", "-1");
-
-            MenuBar userMenu = new MenuBar();
-            userMenu.setThemeName("tertiary-inline contrast");
-
-            MenuItem userName = userMenu.addItem("");
-            Div div = new Div();
-            div.add(avatar);
-            div.add(user.getUserInfo().getFullName());
-            div.add(new Icon("lumo", "dropdown"));
-            div.addClassNames(LumoUtility.Display.FLEX, LumoUtility.AlignItems.CENTER, LumoUtility.Gap.SMALL);
-            userName.add(div);
-            userName.getSubMenu().addItem("Sign out", e -> {
-                authenticatedUser.logout();
-            });
-
-            layout.add(userMenu);
-        } else {
-            Anchor loginLink = new Anchor("/oauth2/authorization/control-center", "Sign in");
-            loginLink.getElement().setAttribute("router-ignore", "true");
-            layout.add(loginLink);
-        }
-
-        return layout;
+        addToDrawer(nav);
+        addToNavbar(header);
     }
 
     @Override
     protected void afterNavigation() {
         super.afterNavigation();
-        viewTitle.setText(getCurrentPageTitle());
-    }
 
-    private String getCurrentPageTitle() {
-        return MenuConfiguration.getPageHeader(getContent()).orElse("");
+        // Clear any dynamic items before re-adding (to avoid duplicates)
+        nav.getChildren()
+                .filter(component -> component instanceof RouterLink link &&
+                        (link.getText().equals("Admin Dashboard") ||
+                                link.getText().equals("Register") ||
+                                link.getText().equals("Login")))
+                .toList() // collect first to avoid concurrent modification
+                .forEach(nav::remove);
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        if (auth == null || auth.getName().equals("anonymousUser")) {
+            nav.add(new RouterLink("Register", MemberRegistrationView.class));
+            nav.add(new RouterLink("Login", LoginView.class));
+        } else if (auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+            nav.add(new RouterLink("Admin Dashboard", AdminDashboardView.class));
+            nav.add(new Button("Logout", e -> getUI().ifPresent(ui -> ui.getPage().reload())));
+        }
     }
 }

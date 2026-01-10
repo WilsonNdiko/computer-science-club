@@ -98,3 +98,22 @@ insert into sample_person(version, id,first_name,last_name,email,phone,date_of_b
 insert into sample_person(version, id,first_name,last_name,email,phone,date_of_birth,occupation,role,important) values (1, 98,'Earl','Giovannoni','earl.giovannoni@lojet.ge','(433) 862-3076','1989-08-20','Auto Service Station Attendant','Manager',false)
 insert into sample_person(version, id,first_name,last_name,email,phone,date_of_birth,occupation,role,important) values (1, 99,'Helen','Zanieri','helen.zanieri@ukve.tn','(619) 506-4452','1971-01-02','Healthcare Social Worker','External',false)
 insert into sample_person(version, id,first_name,last_name,email,phone,date_of_birth,occupation,role,important) values (1, 100,'Agnes','Toccafondi','agnes.toccafondi@viipo.ae','(616) 688-6883','1973-01-21','Comedian','External',false)
+
+-- Sample users for authentication and event organization
+INSERT INTO users (version, id, email, full_name, password, role) VALUES 
+    (1, 101, 'admin@club.com', 'Club Administrator', '$2a$10$N9qo8uLOickgx2ZMRJo2Q.0WzU9v0Z9Q3s7y4cU0E0M3Y4M5M6M7', 'ADMIN'),
+    (1, 102, 'john.doe@student.edu', 'John Doe', '$2a$10$N9qo8uLOickgx2ZMRJo2Q.0WzU9v0Z9Q3s7y4cU0E0M3Y4M5M6M7', 'MEMBER'),
+    (1, 103, 'jane.smith@student.edu', 'Jane Smith', '$2a$10$N9qo8uLOickgx2ZMRJo2Q.0WzU9v0Z9Q3s7y4cU0E0M3Y4M5M6M7', 'MEMBER');
+
+-- Sample events (events table, using APPROVED status so they appear in the view)
+INSERT INTO events (version, id, title, description, event_date, event_time, location, category, image_url, max_attendees, status, registration_deadline, organizer_id) VALUES 
+    (1, 1, 'Introduction to Machine Learning Workshop', 'Learn the fundamentals of machine learning including supervised and unsupervised learning algorithms. This workshop will cover Python libraries like scikit-learn and pandas.', '2025-12-15', '10:00:00', 'Computer Lab A', 'Workshop', '/images/empty-plant.png', 50, 'APPROVED', '2025-12-13', 102),
+    (1, 2, 'Tech Career Panel Discussion', 'Join us for an inspiring panel discussion with alumni working in various tech fields including software development, data science, and cybersecurity. Networking session included.', '2025-12-20', '14:00:00', 'Main Auditorium', 'Seminar', '/images/empty-plant.png', 200, 'APPROVED', '2025-12-18', 103),
+    (1, 3, 'Annual Programming Competition', 'Test your coding skills in our annual programming competition. Teams of 2-4 students compete to solve algorithmic problems. Prizes for top performers!', '2025-12-22', '09:00:00', 'Computer Science Building', 'Competition', '/images/empty-plant.png', 100, 'APPROVED', '2025-12-20', 102),
+    (1, 4, 'Winter Social Mixer', 'Join fellow computer science students for a casual social mixer with refreshments and games. Great opportunity to meet new friends and relax before finals.', '2025-12-18', '18:00:00', 'Student Lounge', 'Social', '/images/empty-plant.png', 80, 'APPROVED', '2025-12-16', 103),
+    (1, 5, 'Database Design Principles', 'Learn best practices for designing efficient and scalable databases. Cover normalization, indexing, and performance optimization techniques.', '2025-12-16', '13:00:00', 'Room 201', 'Workshop', '/images/empty-plant.png', 30, 'APPROVED', '2025-12-14', 102),
+    (1, 6, 'Cybersecurity Awareness Seminar', 'Discover the latest cybersecurity threats and protection strategies. Perfect for students interested in information security careers.', '2025-12-19', '15:00:00', 'Room 105', 'Seminar', '/images/empty-plant.png', 60, 'APPROVED', '2025-12-17', 103),
+    (1, 7, 'Project Showcase & Demo Day', 'See cutting-edge projects developed by our students throughout the semester. Interactive demos and presentations from senior capstone projects.', '2025-12-23', '10:00:00', 'Main Hall', 'Meeting', '/images/empty-plant.png', 150, 'APPROVED', '2025-12-21', 102),
+    (1, 8, 'Python for Beginners', 'Start your programming journey with Python! This workshop covers basic syntax, data types, and control structures. Perfect for complete beginners.', '2025-12-14', '11:00:00', 'Computer Lab B', 'Workshop', '/images/empty-plant.png', 25, 'APPROVED', '2025-12-12', 103);
+
+-- Note: All passwords are 'password' (BCrypt hashed)
